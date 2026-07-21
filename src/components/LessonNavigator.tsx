@@ -62,7 +62,7 @@ export default function LessonNavigator({
             >
               <span className="flex items-center gap-2 text-sm">
                 <BookOpen className="w-4 h-4" />
-                Practice Lesson Quiz
+                Quiz
               </span>
               <ChevronRight className="w-4 h-4" />
             </button>

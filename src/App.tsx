@@ -329,7 +329,7 @@ export default function App() {
                       }`}
                     >
                       <BookOpen className="w-4 h-4" />
-                      Lesson Practice Quizzes
+                      Quiz
                     </button>
                     <button
                       onClick={() => setQuizMode('exam')}
