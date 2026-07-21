@@ -21,6 +21,7 @@ import FlashcardDeck from './components/FlashcardDeck';
 import ConjugationWorkshop from './components/ConjugationWorkshop';
 import QuizEngine from './components/QuizEngine';
 import DashboardProgress from './components/DashboardProgress';
+import LevelExamEngine from './components/LevelExamEngine';
 
 export default function App() {
   // Application tabs
@@ -30,6 +31,8 @@ export default function App() {
   // Persistent student progress
   const [masteredWordIds, setMasteredWordIds] = useState<string[]>([]);
   const [quizScores, setQuizScores] = useState<Record<number, number>>({});
+  const [quizMode, setQuizMode] = useState<'lesson' | 'exam'>('lesson');
+  const [examHighScores, setExamHighScores] = useState<Record<string, number>>({});
 
   // Loading state for progress restoration
   useEffect(() => {
@@ -42,6 +45,11 @@ export default function App() {
       const savedScores = localStorage.getItem('madinah_quiz_scores');
       if (savedScores) {
         setQuizScores(JSON.parse(savedScores));
+      }
+
+      const savedExamScores = localStorage.getItem('madinah_exam_scores');
+      if (savedExamScores) {
+        setExamHighScores(JSON.parse(savedExamScores));
       }
     } catch (e) {
       console.error('Failed to load study progress:', e);
@@ -64,6 +72,19 @@ export default function App() {
       if (score > bestScore) {
         const updated = { ...prev, [selectedLessonId]: score };
         localStorage.setItem('madinah_quiz_scores', JSON.stringify(updated));
+        return updated;
+      }
+      return prev;
+    });
+  };
+
+  // Update exam scores
+  const handleExamFinished = (level: 'easy' | 'moderate' | 'hard', score: number, total: number) => {
+    setExamHighScores((prev) => {
+      const bestScore = prev[level] || 0;
+      if (score > bestScore) {
+        const updated = { ...prev, [level]: score };
+        localStorage.setItem('madinah_exam_scores', JSON.stringify(updated));
         return updated;
       }
       return prev;
@@ -188,8 +209,8 @@ export default function App() {
           </button>
         </div>
 
-        {/* Global Lesson Selector bar (Only visible for learning tabs, not for global progress) */}
-        {activeTab !== 'progress' && (
+        {/* Global Lesson Selector bar (Only visible for learning tabs, not for global progress or active exam) */}
+        {activeTab !== 'progress' && !(activeTab === 'quiz' && quizMode === 'exam') && (
           <div className="bg-slate-900 border border-slate-800 rounded-3xl p-5 shadow flex flex-col md:flex-row md:items-center justify-between gap-4">
             <div className="space-y-1">
               <h3 className="font-bold text-white text-sm flex items-center gap-1.5">
@@ -294,12 +315,48 @@ export default function App() {
                 animate={{ opacity: 1, y: 0 }}
                 exit={{ opacity: 0, y: -15 }}
                 transition={{ duration: 0.15 }}
+                className="space-y-6"
               >
-                <QuizEngine
-                  questions={activeLesson.quiz}
-                  topicTitle={activeLesson.titleEnglish}
-                  onQuizFinished={handleQuizFinished}
-                />
+                {/* Quiz/Exam Mode Selector */}
+                <div className="flex justify-center">
+                  <div className="bg-slate-900 border border-slate-800 p-1 rounded-2xl inline-flex shadow-inner">
+                    <button
+                      onClick={() => setQuizMode('lesson')}
+                      className={`flex items-center gap-2 px-5 py-2.5 rounded-xl text-xs sm:text-sm font-semibold transition ${
+                        quizMode === 'lesson'
+                          ? 'bg-emerald-600 text-white shadow shadow-emerald-950/40'
+                          : 'text-slate-400 hover:text-slate-200'
+                      }`}
+                    >
+                      <BookOpen className="w-4 h-4" />
+                      Lesson Practice Quizzes
+                    </button>
+                    <button
+                      onClick={() => setQuizMode('exam')}
+                      className={`flex items-center gap-2 px-5 py-2.5 rounded-xl text-xs sm:text-sm font-semibold transition ${
+                        quizMode === 'exam'
+                          ? 'bg-emerald-600 text-white shadow shadow-emerald-950/40'
+                          : 'text-slate-400 hover:text-slate-200'
+                      }`}
+                    >
+                      <Award className="w-4 h-4" />
+                      Exam - Level 1-3
+                    </button>
+                  </div>
+                </div>
+
+                {quizMode === 'lesson' ? (
+                  <QuizEngine
+                    questions={activeLesson.quiz}
+                    topicTitle={activeLesson.titleEnglish}
+                    onQuizFinished={handleQuizFinished}
+                  />
+                ) : (
+                  <LevelExamEngine
+                    onExamFinished={handleExamFinished}
+                    savedHighScores={examHighScores}
+                  />
+                )}
               </motion.div>
             )}
 
@@ -316,6 +373,7 @@ export default function App() {
                   masteredWordIds={masteredWordIds}
                   quizScores={quizScores}
                   vocabCount={allVocabCount}
+                  examHighScores={examHighScores}
                 />
               </motion.div>
             )}
