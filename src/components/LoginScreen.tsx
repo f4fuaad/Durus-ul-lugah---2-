@@ -25,16 +25,16 @@ export default function LoginScreen({ onLogin, isDark, onToggleTheme }: LoginScr
       try {
         let clientId = (import.meta as any).env.VITE_GOOGLE_CLIENT_ID || '359384594111-v03g842or4scl1f1o0g17be0isj5q72q.apps.googleusercontent.com';
         
-        // Clean up client ID if it contains a web protocol prefix
-        if (clientId.startsWith('https://')) {
-          clientId = clientId.replace('https://', '');
-        } else if (clientId.startsWith('http://')) {
-          clientId = clientId.replace('http://', '');
-        }
+        // Clean up client ID if it contains a web protocol prefix or trailing slash
+        clientId = clientId.trim();
+        clientId = clientId.replace(/^https?:\/\//i, '');
+        clientId = clientId.split('/')[0];
+        
+        console.log('Sanitized Google Client ID initialized:', clientId);
         
         if ((window as any).google) {
           (window as any).google.accounts.id.initialize({
-            client_id: clientId.trim(),
+            client_id: clientId,
             callback: handleGoogleCredential,
             ux_mode: 'popup',
           });
