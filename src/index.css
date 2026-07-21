@@ -36,6 +36,19 @@
   --color-theme-border: var(--theme-border);
   --color-theme-border-muted: var(--theme-border-muted);
   --color-theme-deep: var(--theme-deep);
+
+  /* Override slate colors to dynamically adapt with theme CSS variables */
+  --color-slate-950: var(--theme-bg);
+  --color-slate-900: var(--theme-card);
+  --color-slate-850: var(--theme-card-hover);
+  --color-slate-800: var(--theme-border);
+  --color-slate-700: var(--theme-border-muted);
+  --color-slate-600: var(--theme-text-muted);
+  --color-slate-400: var(--theme-text-muted);
+  --color-slate-300: var(--theme-text-muted);
+  --color-slate-200: var(--theme-border);
+  --color-slate-100: var(--theme-text);
+  --color-slate-50: var(--theme-text);
 }
 
 /* Custom CSS helper utilities for card flip behavior */

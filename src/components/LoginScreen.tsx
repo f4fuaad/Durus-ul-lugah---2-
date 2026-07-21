@@ -23,7 +23,7 @@ export default function LoginScreen({ onLogin, isDark, onToggleTheme }: LoginScr
 
     script.onload = () => {
       try {
-        let clientId = (import.meta as any).env.VITE_GOOGLE_CLIENT_ID || '359384594111-v03g842or4scl1f1o0g17be0isj5q72q.apps.googleusercontent.com';
+        let clientId = (import.meta as any).env.VITE_GOOGLE_CLIENT_ID || '1040222445743-b1ltvekfh30hjanijnffp6cvsansjmtt.apps.googleusercontent.com';
         
         // Clean up client ID if it contains a web protocol prefix or trailing slash
         clientId = clientId.trim();

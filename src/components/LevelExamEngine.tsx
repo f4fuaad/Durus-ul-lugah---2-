@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import {
   Award,
@@ -13,7 +13,8 @@ import {
   Brain,
   Trophy,
   Shield,
-  Layers
+  Layers,
+  Timer
 } from 'lucide-react';
 import { QuizQuestion } from '../types';
 import { EXAM_LEVELS } from '../data/examQuestions';
@@ -26,6 +27,13 @@ interface LevelExamEngineProps {
 
 type Difficulty = 'easy' | 'moderate' | 'hard';
 
+// Configurable time limits (in seconds) based on difficulty levels
+const TIME_LIMITS: Record<Difficulty, number> = {
+  easy: 45,
+  moderate: 30,
+  hard: 15,
+};
+
 export default function LevelExamEngine({
   onExamFinished,
   savedHighScores = {}
@@ -36,10 +44,31 @@ export default function LevelExamEngine({
   const [isAnswered, setIsAnswered] = useState(false);
   const [score, setScore] = useState(0);
   const [examFinished, setExamFinished] = useState(false);
+  const [timeLeft, setTimeLeft] = useState(0);
 
   // Active question set based on selected difficulty
   const questions = selectedDifficulty ? EXAM_LEVELS[selectedDifficulty] : [];
   const currentQuestion = questions[currentIdx];
+
+  // Handle ticking timer
+  useEffect(() => {
+    if (!selectedDifficulty || examFinished || isAnswered) return;
+
+    const timer = setInterval(() => {
+      setTimeLeft((prev) => {
+        if (prev <= 1) {
+          clearInterval(timer);
+          // Mark as answered and set selectedAnswer to empty string to indicate a timeout
+          setIsAnswered(true);
+          setSelectedAnswer('');
+          return 0;
+        }
+        return prev - 1;
+      });
+    }, 1000);
+
+    return () => clearInterval(timer);
+  }, [selectedDifficulty, examFinished, isAnswered, currentIdx]);
 
   const handleStartExam = (diff: Difficulty) => {
     setSelectedDifficulty(diff);
@@ -48,6 +77,7 @@ export default function LevelExamEngine({
     setIsAnswered(false);
     setScore(0);
     setExamFinished(false);
+    setTimeLeft(TIME_LIMITS[diff]);
   };
 
   const handleSelectOption = (option: string) => {
@@ -74,6 +104,9 @@ export default function LevelExamEngine({
 
     if (currentIdx + 1 < questions.length) {
       setCurrentIdx((prev) => prev + 1);
+      if (selectedDifficulty) {
+        setTimeLeft(TIME_LIMITS[selectedDifficulty]);
+      }
     } else {
       setExamFinished(true);
       if (selectedDifficulty) {
@@ -89,6 +122,7 @@ export default function LevelExamEngine({
     setIsAnswered(false);
     setScore(0);
     setExamFinished(false);
+    setTimeLeft(0);
   };
 
   const getDifficultyBadge = (diff: Difficulty) => {
@@ -190,9 +224,13 @@ export default function LevelExamEngine({
                         <h4 className="font-bold text-white text-base capitalize group-hover:text-emerald-400 transition">
                           {level} Level
                         </h4>
-                        <p className="text-xs text-slate-400 leading-relaxed">
+                        <p className="text-xs text-slate-400 leading-relaxed mb-3">
                           {details}
                         </p>
+                        <div className="inline-flex items-center gap-1.5 text-[11px] font-bold font-mono px-2.5 py-1 rounded-lg bg-amber-500/10 border border-amber-500/25 text-amber-500">
+                          <Timer className="w-3.5 h-3.5 shrink-0 animate-pulse" />
+                          <span>{TIME_LIMITS[level]}s Limit</span>
+                        </div>
                       </div>
                     </div>
 
@@ -217,15 +255,15 @@ export default function LevelExamEngine({
             className="bg-slate-900 border border-slate-800 rounded-2xl shadow-xl overflow-hidden"
           >
             {/* Header with Exit Button */}
-            <div className="bg-slate-950 px-6 py-4 border-b border-slate-800/80 flex items-center justify-between">
+            <div className="bg-slate-950 px-6 py-4 border-b border-slate-800/80 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
               <div className="flex items-center gap-3">
                 <button
                   onClick={handleReset}
-                  className="text-xs text-slate-400 hover:text-slate-200 bg-slate-900 px-3 py-1.5 rounded-lg border border-slate-800 hover:border-slate-750 transition"
+                  className="text-xs text-slate-400 hover:text-slate-200 bg-slate-900 px-3 py-1.5 rounded-lg border border-slate-800 hover:border-slate-750 transition cursor-pointer"
                 >
                   Exit Exam
                 </button>
-                <div className="h-4 w-[1px] bg-slate-800" />
+                <div className="h-4 w-[1px] bg-slate-800 hidden sm:block" />
                 <div>
                   <h3 className="font-bold text-white text-sm">
                     Exam - Level 1-3
@@ -237,9 +275,19 @@ export default function LevelExamEngine({
                 </div>
               </div>
 
-              <span className="text-xs bg-slate-900 text-slate-300 font-mono px-2.5 py-1 rounded-lg border border-slate-800">
-                Question {currentIdx + 1} / {questions.length}
-              </span>
+              <div className="flex items-center gap-3 justify-between sm:justify-end w-full sm:w-auto">
+                <div className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg border text-xs font-mono font-bold transition-all duration-300 ${
+                  timeLeft <= 5 
+                    ? 'bg-rose-500/15 border-rose-500 text-rose-500 animate-pulse' 
+                    : 'bg-slate-900 border-slate-800 text-amber-500'
+                }`}>
+                  <Timer className={`w-4 h-4 shrink-0 ${timeLeft <= 5 ? 'animate-bounce' : ''}`} />
+                  <span>{timeLeft}s</span>
+                </div>
+                <span className="text-xs bg-slate-900 text-slate-300 font-mono px-2.5 py-1.5 rounded-lg border border-slate-800 shrink-0">
+                  Question {currentIdx + 1} / {questions.length}
+                </span>
+              </div>
             </div>
 
             {/* Exam Progress Bar */}
@@ -250,8 +298,33 @@ export default function LevelExamEngine({
               />
             </div>
 
+            {/* Timer Visual Countdown Bar */}
+            {selectedDifficulty && (
+              <div className="w-full bg-slate-950 h-1 border-t border-slate-850 overflow-hidden">
+                <div
+                  className={`h-full transition-all duration-1000 ease-linear ${
+                    timeLeft <= 5 ? 'bg-rose-500' : 'bg-emerald-500'
+                  }`}
+                  style={{ width: `${(timeLeft / TIME_LIMITS[selectedDifficulty]) * 100}%` }}
+                />
+              </div>
+            )}
+
             {/* Question Body */}
             <div className="p-6 space-y-6">
+              {isAnswered && selectedAnswer === '' && (
+                <motion.div
+                  initial={{ opacity: 0, y: -10 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  className="bg-rose-500/10 border border-rose-500/20 text-rose-400 p-4 rounded-xl text-xs font-semibold flex items-center gap-3"
+                >
+                  <Timer className="w-5 h-5 text-rose-500 shrink-0 animate-bounce" />
+                  <div>
+                    <p className="font-bold">Time's Up!</p>
+                    <p className="text-slate-400 mt-0.5">You didn't select an answer in time for this question. Review the correct rule explanation below.</p>
+                  </div>
+                </motion.div>
+              )}
               <div className="space-y-3">
                 <span className="bg-slate-850 text-slate-400 text-[10px] font-bold uppercase tracking-wider px-2 py-1 rounded">
                   {currentQuestion.type.replace('-', ' ')}
